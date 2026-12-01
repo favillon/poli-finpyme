@@ -266,6 +266,6 @@ const ingresar = async () => {
     formulario.codigo
   )
 
-  if (ok) await router.push('/solicitud')
+  if (ok) await router.push('/inicio')
 }
 </script>

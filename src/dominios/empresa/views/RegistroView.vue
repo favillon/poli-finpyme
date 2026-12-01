@@ -421,7 +421,7 @@ const enviar = async () => {
 
 const simularVerificacion = async () => {
   if (empresaStore.setVerificada()) {
-    await router.push('/solicitud')
+    await router.push('/inicio')
   }
 }
 

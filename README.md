@@ -43,7 +43,11 @@ en pantalla al solicitarse.
 | `/` | Login + verificación 2FA |
 | `/login` | Redirige a `/` |
 | `/registro` | Registro empresarial (5 pasos visuales) |
-| `/solicitud` | Estado de la solicitud (requiere empresa verificada) |
+| `/inicio` | Resumen general de la cuenta (requiere sesión) |
+| `/creditos` | Portafolio de obligaciones, amortización y certificados |
+| `/pagos` | Gestión de pagos PSE y conciliación fiscal |
+| `/solicitud` | Solicitud de crédito, paso 2: monto y plazo |
+| `/solicitud/estado` | Estado de la solicitud radicada |
 
 ## Build de producción
 
@@ -62,19 +66,34 @@ npm run preview   # sirve dist/ localmente
 1. `/` (inicio): el usuario ingresa correo y contraseña; al salir del campo de
    contraseña con credenciales válidas se despacha `solicitarCodigo` al store de
    sesión (mock: 700 ms) y se habilita el OTP.
-2. Con el código `123456`, `verificarCodigo` autentica la sesión y navega a
-   `/solicitud`. Un código incorrecto muestra el error del servicio sin
-   autenticar (el store no se modifica).
-3. `/registro` muestra el formulario institucional (hero, stepper y sidebar).
+2. Con el código `123456`, `verificarCodigo` autentica la sesión y navega al
+   resumen de cuenta en `/inicio`. Un código incorrecto muestra el error del
+   servicio sin autenticar (el store no se modifica).
+3. `/inicio` compone el panel desde `useCuentaStore`: encabezado de empresa,
+   tres tarjetas (vencimiento, saldo capital, cupo pre-aprobado), solicitud en
+   trámite con stepper, módulo contable y canales de pago. Las acciones
+   (`pagarCuota`, `simularDesembolso`, `descargarCertificado`) mutan el store y
+   la vista se re-renderiza.
+4. `/registro` muestra el formulario institucional (hero, stepper y sidebar).
    Al enviar, la vista despacha `registrarEmpresa` al store de empresa; el
    store llama a `empresaApi`, guarda la respuesta y pasa a `En verificación`.
-4. El formulario se sustituye por el panel de éxito con los datos del store.
-   **Simular verificación (demo)** ejecuta `setVerificada()` y navega a
-   `/solicitud` (en producción ese cambio lo haría el backend).
-5. La guardia global de `src/app/router.js` bloquea `/solicitud` si la empresa
-   no está verificada y redirige a `/`.
-6. `/solicitud` muestra el estado del store de solicitud; el botón
-   **Enviar solicitud** demuestra la reactividad.
+5. El formulario se sustituye por el panel de éxito con los datos del store.
+   **Simular verificación (demo)** ejecuta `setVerificada()` y navega al
+   resumen de cuenta (en producción ese cambio lo haría el backend).
+6. La guardia global de `src/app/router.js` exige sesión para el layout privado
+   y empresa verificada para `/solicitud` y `/solicitud/estado`.
+7. `/solicitud` es el paso 2 del wizard. Cada selección de monto, plazo o destino
+   despacha una acción al store; `proyeccion` (getter) recalcula la cuota con
+   sistema francés + FODAGPY y la vista se actualiza. **Continuar a Documentos**
+   ejecuta `enviarSolicitud()` y navega a `/solicitud/estado`, donde el badge
+   pasa a `Enviada`: el mismo store alimenta ambas vistas.
+8. `/creditos` genera la tabla de amortización desde `useCreditoStore`
+   (`cuotasPagadas` → estado de cada fila). **Pagar cuota** incrementa el
+   contador y el saldo, el avance y la fila pendiente se recalculan solos.
+9. `/pagos` liquida la cuota pendiente del **mismo** `useCreditoStore`. Al
+   confirmar el débito PSE, `usePagoStore` llama a `credito.pagarCuota()`, de modo
+   que la liquidación, el historial de facturas y `/creditos` se actualizan a la
+   vez.
 
 ### Validación
 
@@ -101,13 +120,30 @@ src/
 ├── style.css                        # tokens de diseño y componentes
 ├── app/
 │   └── router.js                    # rutas + guardia global
+├── layouts/
+│   ├── PublicLayout.vue             # topbar pública + footer
+│   └── AppLayout.vue                # sidebar + topbar de cuenta
 ├── components/
 │   ├── AppTopbar.vue
 │   ├── AppFooter.vue
 │   ├── AppStepper.vue
+│   ├── AppSidebar.vue
+│   ├── TopbarCuenta.vue
 │   ├── CampoFormulario.vue
 │   ├── CodigoOtp.vue                # 6 dígitos con autofoco y pegado
 │   ├── PanelInstitucional.vue       # panel navy del login
+│   ├── EncabezadoEmpresa.vue
+│   ├── TarjetasResumen.vue
+│   ├── SolicitudTramite.vue
+│   ├── ModuloContable.vue
+│   ├── CanalesPago.vue
+│   ├── ProyeccionCuota.vue          # panel navy de la simulación
+│   ├── TarjetaCreditoActivo.vue
+│   ├── TablaAmortizacion.vue
+│   ├── PanelEstudioCredito.vue
+│   ├── LiquidacionCartera.vue
+│   ├── SeleccionRecaudo.vue
+│   ├── PanelFiscal.vue
 │   ├── Icono.vue / iconos.js        # SVG inline, sin dependencias
 │   ├── TarjetaBeneficios.vue
 │   ├── TarjetaTestimonio.vue
@@ -115,19 +151,35 @@ src/
 ├── composables/
 │   ├── useValidacionRegistro.js     # reglas + estado "touched"
 │   └── useValidacionLogin.js
+├── utils/
+│   └── formato.js                   # moneda COP y porcentajes
 └── dominios/
     ├── sesion/
     │   ├── api.js                   # mock de OTP y login
     │   ├── store.js                 # useSesionStore
     │   └── views/
     │       └── LoginView.vue
+    ├── cuenta/
+    │   ├── store.js                 # useCuentaStore (resumen de cuenta)
+    │   └── views/
+    │       └── InicioView.vue
+    ├── credito/
+    │   ├── store.js                 # useCreditoStore (amortización)
+    │   └── views/
+    │       └── CreditosView.vue
+    ├── pagos/
+    │   ├── store.js                 # usePagoStore (PSE + certificado)
+    │   └── views/
+    │       └── PagosPseView.vue
     ├── empresa/
     │   ├── api.js                   # axios + mock
     │   ├── store.js                 # useEmpresaStore
     │   └── views/
     │       └── RegistroView.vue
     └── solicitud/
-        ├── store.js                 # useSolicitudStore
+        ├── store.js                 # useSolicitudStore (wizard + simulación)
+        ├── views/
+        │   └── SolicitudCreditoView.vue
         └── components/
             └── EstadoSolicitud.vue
 ```
@@ -154,6 +206,16 @@ Recuerda reiniciar `npm run dev` después de cambiar `.env`.
 - `docs/login-desktop.png`
 - `docs/login-2fa.png`
 - `docs/login-movil.png`
+- `docs/inicio-desktop.png`
+- `docs/inicio-movil.png`
+- `docs/credito-desktop.png`
+- `docs/credito-movil.png`
+- `docs/credito-estado.png`
+- `docs/creditos-desktop.png`
+- `docs/creditos-movil.png`
+- `docs/pagos-desktop.png`
+- `docs/pagos-movil.png`
+- `docs/pagos-comprobante.png`
 - `docs/rediseno-desktop.png`
 - `docs/rediseno-errores.png`
 - `docs/rediseno-exito.png`

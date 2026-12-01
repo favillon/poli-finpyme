@@ -53,8 +53,8 @@ export const useEmpresaStore = defineStore('empresa', {
       this.empresa = {
         id: 'emp-demo-001',
         nombreRepresentante: 'Carlos Mendoza Villamil',
-        nit: '900.123.456-7',
-        razonSocial: 'Ferretería El Progreso S.A.S.',
+        nit: '901.458.210-4',
+        razonSocial: 'Ferretería El Progreso S.A.S',
         email,
         celular: '3001234567'
       }
