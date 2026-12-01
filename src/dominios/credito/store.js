@@ -118,6 +118,29 @@ export const useCreditoStore = defineStore('credito', {
       fecha: null
     },
 
+    historial: [
+      {
+        codigo: 'CR-6512',
+        linea: 'Capital de Trabajo',
+        monto: 8000000,
+        plazo: 12,
+        desembolso: '12 Ene 2024',
+        vencimiento: '12 Ene 2025',
+        estado: 'Pagado',
+        tasaMensual: 1.9
+      },
+      {
+        codigo: 'CR-4890',
+        linea: 'Compra de Inventario',
+        monto: 5000000,
+        plazo: 6,
+        desembolso: '03 Jun 2023',
+        vencimiento: '03 Dic 2023',
+        estado: 'Pagado',
+        tasaMensual: 2
+      }
+    ],
+
     mensaje: null
   }),
 
@@ -148,6 +171,15 @@ export const useCreditoStore = defineStore('credito', {
 
     porcentajeAvance() {
       return Math.round((this.amortizadoTotal / this.credito.montoOriginal) * 100)
+    },
+
+    cuotasRestantes() {
+      return this.credito.totalCuotas - this.credito.cuotasPagadas
+    },
+
+    // Tasa efectiva anual equivalente a la tasa mensual vencida.
+    tea() {
+      return (Math.pow(1 + this.credito.tasaMensual / 100, 12) - 1) * 100
     }
   },
 

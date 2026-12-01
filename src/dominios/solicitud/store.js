@@ -58,7 +58,41 @@ export const useSolicitudStore = defineStore('solicitud', {
       { titulo: 'Monto y Plazo', estado: 'activo' },
       { titulo: 'Documentación', estado: 'pendiente' },
       { titulo: 'Confirmación y Firma', estado: 'pendiente' }
-    ]
+    ],
+
+    // Solicitud visible en el resumen de la cuenta y en el portafolio.
+    tramite: {
+      id: 'FT-2024-892',
+      estado: 'En trámite',
+      monto: 15000000,
+      plazo: '24 Meses',
+      destino: 'Capital de Trabajo (Inventario)',
+      radicado: '23 Oct 2024, 10:30 AM',
+      nota: 'El comité de crédito está leyendo la declaración de renta y extractos bancarios de los últimos 3 meses. No requerirá levantamiento de conformación.',
+      asesor: {
+        nombre: 'Andrés Ramírez Gómez',
+        cargo: 'Director de Negocios Nacionales'
+      },
+      pasos: [
+        { titulo: 'Radicación', detalle: 'Completado · 2 Oct', estado: 'hecho' },
+        {
+          titulo: 'Validación Fiscal',
+          detalle: 'RUT & CC Verificadas',
+          estado: 'hecho'
+        },
+        {
+          titulo: 'Análisis de Riesgo',
+          detalle: 'En curso · Et. 4-6 hrs',
+          estado: 'activo'
+        },
+        {
+          titulo: 'Firma Digital',
+          detalle: 'Pagaré Documento',
+          estado: 'pendiente'
+        },
+        { titulo: 'Desembolso', detalle: '5 Días Hábiles', estado: 'pendiente' }
+      ]
+    }
   }),
 
   getters: {
@@ -131,6 +165,19 @@ export const useSolicitudStore = defineStore('solicitud', {
     enviarSolicitud() {
       this.estado = 'Enviada'
       this.pasoActual = 3
+
+      // La misma solicitud alimenta el resumen de la cuenta.
+      this.tramite.estado = 'En radicación'
+      this.tramite.monto = this.borrador.monto
+      this.tramite.plazo = `${this.borrador.plazo} Meses`
+      this.tramite.destino = this.destinoActual.titulo
+      this.tramite.radicado = `Hoy · ${new Date().toLocaleTimeString('es-CO', {
+        hour: '2-digit',
+        minute: '2-digit'
+      })}`
+      this.tramite.pasos.forEach((paso, indice) => {
+        paso.estado = indice === 0 ? 'activo' : 'pendiente'
+      })
     }
   }
 })

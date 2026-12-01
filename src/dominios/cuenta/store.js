@@ -2,8 +2,6 @@
 
 import { defineStore } from 'pinia'
 
-const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
 export const useCuentaStore = defineStore('cuenta', {
   state: () => ({
     usuario: {
@@ -17,25 +15,10 @@ export const useCuentaStore = defineStore('cuenta', {
       nit: '901.458.210-4',
       verificada: true,
       decreto: 'Decreto 957 de 2019',
-      lineaAtencion: '01 8000 942 300'
-    },
-
-    proximoVencimiento: {
-      monto: 850000,
-      cuota: 5,
-      dias: 12,
-      fecha: 'Oct 2024',
-      estado: 'Al día',
-      pagada: false
-    },
-
-    credito: {
-      codigo: 'MCR-7781',
-      saldoCapital: 6800000,
-      amortizado: 3200000,
-      total: 10000000,
-      tea: 24.8,
-      plazoMeses: 7
+      lineaAtencion: '01 8000 942 300',
+      direccion: 'Calle 45 # 12-08, Bogotá D.C.',
+      actividad: 'Comercio al por menor de ferretería',
+      constitucion: '12 Mar 2019'
     },
 
     cupo: {
@@ -46,40 +29,36 @@ export const useCuentaStore = defineStore('cuenta', {
       desembolso: 'Desembolsos en menos de 24 horas hábiles'
     },
 
-    solicitud: {
-      id: 'FT-2024-892',
-      estado: 'En trámite',
-      monto: 15000000,
-      plazo: '24 Meses',
-      destino: 'Capital de Trabajo (Inventario)',
-      radicado: '23 Oct 2024, 10:30 AM',
-      pasoActual: 3,
-      pasos: [
-        { titulo: 'Radicación', detalle: 'Completado · 2 Oct', estado: 'hecho' },
-        {
-          titulo: 'Validación Fiscal',
-          detalle: 'RUT & CC Verificadas',
-          estado: 'hecho'
-        },
-        {
-          titulo: 'Análisis de Riesgo',
-          detalle: 'En curso · Et. 4-6 hrs',
-          estado: 'activo'
-        },
-        {
-          titulo: 'Firma Digital',
-          detalle: 'Pagaré Documento',
-          estado: 'pendiente'
-        },
-        { titulo: 'Desembolso', detalle: '5 Días Hábiles', estado: 'pendiente' }
-      ],
-      nota: 'El comité de crédito está leyendo la declaración de renta y extractos bancarios de los últimos 3 meses. No requerirá levantamiento de conformación.'
-    },
-
-    asesor: {
-      nombre: 'Andrés Ramírez Gómez',
-      cargo: 'Director de Negocios Nacionales'
-    },
+    documentos: [
+      {
+        id: 'rut',
+        nombre: 'RUT DIAN actualizado',
+        tipo: 'Tributario',
+        fecha: '15 Oct 2024',
+        estado: 'Aprobado'
+      },
+      {
+        id: 'camara',
+        nombre: 'Certificado de Cámara de Comercio',
+        tipo: 'Legal',
+        fecha: '02 Oct 2024',
+        estado: 'Aprobado'
+      },
+      {
+        id: 'eeff',
+        nombre: 'Estados financieros 2025',
+        tipo: 'Contable',
+        fecha: '20 Sep 2025',
+        estado: 'Aprobado'
+      },
+      {
+        id: 'bancaria',
+        nombre: 'Certificación bancaria',
+        tipo: 'Financiero',
+        fecha: '—',
+        estado: 'Pendiente'
+      }
+    ],
 
     certificados: [
       {
@@ -136,14 +115,10 @@ export const useCuentaStore = defineStore('cuenta', {
 
     simulacion: null,
     mensaje: null,
-    cargando: false,
     error: null
   }),
 
   getters: {
-    saldoPendiente: (state) =>
-      state.credito.total - state.credito.amortizado,
-
     cuotaSimulada: (state) => {
       if (!state.simulacion) return null
 
@@ -153,30 +128,6 @@ export const useCuentaStore = defineStore('cuenta', {
   },
 
   actions: {
-    async pagarCuota() {
-      try {
-        this.cargando = true
-        this.error = null
-        await esperar(800)
-
-        this.proximoVencimiento.pagada = true
-        this.proximoVencimiento.estado = 'Pagada'
-        this.credito.amortizado += this.proximoVencimiento.monto
-        this.credito.saldoCapital = Math.max(
-          0,
-          this.credito.saldoCapital - this.proximoVencimiento.monto
-        )
-        this.mensaje = 'Pago aplicado por PSE. La cuota quedó acreditada.'
-
-        return true
-      } catch (error) {
-        this.error = error.message
-        return false
-      } finally {
-        this.cargando = false
-      }
-    },
-
     simularDesembolso(monto = this.cupo.monto, plazo = 24) {
       this.simulacion = { monto, plazo }
       this.mensaje = `Simulación lista para ${plazo} meses.`
@@ -188,6 +139,20 @@ export const useCuentaStore = defineStore('cuenta', {
 
     descargarCertificado(certificado) {
       this.mensaje = `Descarga simulada · ${certificado.documento} (${certificado.formato}). En producción el archivo lo entrega el backend.`
+    },
+
+    descargarDocumento(documento) {
+      if (documento.estado !== 'Aprobado') {
+        this.mensaje = `${documento.nombre} aún está en revisión.`
+        return
+      }
+
+      this.mensaje = `Descarga simulada · ${documento.nombre}. En producción el archivo lo entrega el backend.`
+    },
+
+    descargarExpediente() {
+      this.mensaje =
+        'Expediente completo generado (simulado): 3 documentos aprobados, 1 pendiente.'
     },
 
     eliminarMensaje() {

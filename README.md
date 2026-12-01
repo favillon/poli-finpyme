@@ -46,6 +46,7 @@ en pantalla al solicitarse.
 | `/inicio` | Resumen general de la cuenta (requiere sesión) |
 | `/creditos` | Portafolio de obligaciones, amortización y certificados |
 | `/pagos` | Gestión de pagos PSE y conciliación fiscal |
+| `/documentos` | Documentos y datos de la empresa |
 | `/solicitud` | Solicitud de crédito, paso 2: monto y plazo |
 | `/solicitud/estado` | Estado de la solicitud radicada |
 
@@ -94,6 +95,14 @@ npm run preview   # sirve dist/ localmente
    confirmar el débito PSE, `usePagoStore` llama a `credito.pagarCuota()`, de modo
    que la liquidación, el historial de facturas y `/creditos` se actualizan a la
    vez.
+10. `/creditos` tiene tres pestañas con contenido real: crédito activo,
+    estudio (cronograma del comité) e historial de obligaciones cerradas.
+11. `/documentos` reúne los datos de la empresa, el expediente y el
+    representante legal. Es accesible desde el sidebar y desde el menú de
+    usuario.
+12. **Sesión persistente**: `src/app/persistencia.js` guarda `sesion` y
+    `empresa` en `sessionStorage`, así una recarga no expulsa al usuario. El
+    menú de usuario (avatar) permite cerrar sesión y limpiar el estado.
 
 ### Validación
 
@@ -119,7 +128,8 @@ src/
 ├── App.vue                          # shell: topbar, RouterView, footer
 ├── style.css                        # tokens de diseño y componentes
 ├── app/
-│   └── router.js                    # rutas + guardia global
+│   ├── router.js                    # rutas + guardia global
+│   └── persistencia.js              # sesión en sessionStorage
 ├── layouts/
 │   ├── PublicLayout.vue             # topbar pública + footer
 │   └── AppLayout.vue                # sidebar + topbar de cuenta
@@ -144,6 +154,9 @@ src/
 │   ├── LiquidacionCartera.vue
 │   ├── SeleccionRecaudo.vue
 │   ├── PanelFiscal.vue
+│   ├── PanelAsesoria.vue
+│   ├── DetalleEstudio.vue
+│   ├── HistorialCreditos.vue
 │   ├── Icono.vue / iconos.js        # SVG inline, sin dependencias
 │   ├── TarjetaBeneficios.vue
 │   ├── TarjetaTestimonio.vue
@@ -162,7 +175,8 @@ src/
     ├── cuenta/
     │   ├── store.js                 # useCuentaStore (resumen de cuenta)
     │   └── views/
-    │       └── InicioView.vue
+    │       ├── InicioView.vue
+    │       └── DocumentosView.vue
     ├── credito/
     │   ├── store.js                 # useCreditoStore (amortización)
     │   └── views/
@@ -216,6 +230,10 @@ Recuerda reiniciar `npm run dev` después de cambiar `.env`.
 - `docs/pagos-desktop.png`
 - `docs/pagos-movil.png`
 - `docs/pagos-comprobante.png`
+- `docs/documentos-desktop.png`
+- `docs/documentos-movil.png`
+- `docs/creditos-estudio.png`
+- `docs/menu-usuario.png`
 - `docs/rediseno-desktop.png`
 - `docs/rediseno-errores.png`
 - `docs/rediseno-exito.png`

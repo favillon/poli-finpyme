@@ -64,6 +64,6 @@ const NAVEGACION = [
   { etiqueta: 'Mis Créditos', icono: 'credito', to: '/creditos' },
   { etiqueta: 'Solicitud de Crédito', icono: 'solicitud', to: '/solicitud' },
   { etiqueta: 'Gestión de Pagos PSE', icono: 'transferir', to: '/pagos' },
-  { etiqueta: 'Documentos y Empresa', icono: 'carpeta', to: null }
+  { etiqueta: 'Documentos y Empresa', icono: 'carpeta', to: '/documentos' }
 ]
 </script>

@@ -80,13 +80,15 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
 import { useCuentaStore } from '@/dominios/cuenta/store'
+import { useSolicitudStore } from '@/dominios/solicitud/store'
 import { formatearPesos } from '@/utils/formato'
 
 const router = useRouter()
 const cuentaStore = useCuentaStore()
+const solicitudStore = useSolicitudStore()
 
-const solicitud = computed(() => cuentaStore.solicitud)
-const asesor = computed(() => cuentaStore.asesor)
+const solicitud = computed(() => solicitudStore.tramite)
+const asesor = computed(() => solicitudStore.tramite.asesor)
 
 const inicialesAsesor = computed(() =>
   asesor.value.nombre

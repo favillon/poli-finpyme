@@ -16,6 +16,7 @@ import RegistroView from '@/dominios/empresa/views/RegistroView.vue'
 import InicioView from '@/dominios/cuenta/views/InicioView.vue'
 import CreditosView from '@/dominios/credito/views/CreditosView.vue'
 import PagosPseView from '@/dominios/pagos/views/PagosPseView.vue'
+import DocumentosView from '@/dominios/cuenta/views/DocumentosView.vue'
 import SolicitudCreditoView from '@/dominios/solicitud/views/SolicitudCreditoView.vue'
 import SolicitudView from '@/dominios/solicitud/components/EstadoSolicitud.vue'
 
@@ -60,6 +61,11 @@ const router = createRouter({
           name: 'pagos',
           component: PagosPseView,
           meta: { requiereSesion: true, requiereEmpresaVerificada: true }
+        },
+        {
+          path: 'documentos',
+          name: 'documentos',
+          component: DocumentosView
         },
         {
           path: 'solicitud',

@@ -6,12 +6,14 @@
       <div class="tabs" role="tablist" aria-label="Vistas del portafolio">
         <button
           v-for="tab in TABS"
+          :id="`tab-${tab.id}`"
           :key="tab.id"
           class="tabs__tab"
           :class="{ 'tabs__tab--activo': tabActivo === tab.id }"
           type="button"
           role="tab"
           :aria-selected="tabActivo === tab.id"
+          :aria-controls="`panel-${tab.id}`"
           @click="tabActivo = tab.id"
         >
           {{ tab.etiqueta }}
@@ -32,34 +34,34 @@
       </button>
     </div>
 
-    <div v-if="tabActivo === 'activo'" class="creditos__grid">
-      <div class="creditos__columna">
-        <TarjetaCreditoActivo />
-        <TablaAmortizacion />
+    <div
+      :id="`panel-${tabActivo}`"
+      role="tabpanel"
+      :aria-labelledby="`tab-${tabActivo}`"
+    >
+      <div v-if="tabActivo === 'activo'" class="creditos__grid">
+        <div class="creditos__columna">
+          <TarjetaCreditoActivo />
+          <TablaAmortizacion />
+        </div>
+
+        <PanelEstudioCredito />
       </div>
 
-      <PanelEstudioCredito />
-    </div>
+      <DetalleEstudio v-else-if="tabActivo === 'estudio'" />
 
-    <div v-else class="card creditos__vacio">
-      <Icono nombre="carpeta" :size="22" />
-      <p>
-        La vista <strong>{{ etiquetaActiva }}</strong> no forma parte de esta
-        demo académica.
-      </p>
-      <button class="btn btn--contorno btn--compacto" type="button" @click="tabActivo = 'activo'">
-        Volver al crédito activo
-      </button>
+      <HistorialCreditos v-else />
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import Icono from '@/components/Icono.vue'
+import { ref } from 'vue'
 import TarjetaCreditoActivo from '@/components/TarjetaCreditoActivo.vue'
 import TablaAmortizacion from '@/components/TablaAmortizacion.vue'
 import PanelEstudioCredito from '@/components/PanelEstudioCredito.vue'
+import DetalleEstudio from '@/components/DetalleEstudio.vue'
+import HistorialCreditos from '@/components/HistorialCreditos.vue'
 import { useCreditoStore } from '@/dominios/credito/store'
 
 const creditoStore = useCreditoStore()
@@ -71,8 +73,4 @@ const TABS = [
 ]
 
 const tabActivo = ref('activo')
-
-const etiquetaActiva = computed(
-  () => TABS.find((tab) => tab.id === tabActivo.value)?.etiqueta ?? ''
-)
 </script>
