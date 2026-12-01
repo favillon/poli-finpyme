@@ -15,4 +15,7 @@
 <script setup>
 import AppSidebar from '@/components/AppSidebar.vue'
 import TopbarCuenta from '@/components/TopbarCuenta.vue'
+import { useInactividad } from '@/composables/useInactividad'
+
+useInactividad()
 </script>

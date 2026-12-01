@@ -97,6 +97,7 @@ export const TRAZOS = {
     'M3 10h18'
   ],
   tendencia: ['m3 17 6-6 4 4 7-7', 'M15 8h5v5'],
+  grafico: ['M4 20v-8', 'M10 20V6', 'M16 20v-5', 'M21 20H3'],
   descarga: ['M12 3v12', 'm7 11 5 5 5-5', 'M4 21h16'],
   archivo: [
     'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z',

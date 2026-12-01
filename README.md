@@ -47,7 +47,11 @@ en pantalla al solicitarse.
 | `/creditos` | Portafolio de obligaciones, amortización y certificados |
 | `/pagos` | Gestión de pagos PSE y conciliación fiscal |
 | `/documentos` | Documentos y datos de la empresa |
-| `/solicitud` | Solicitud de crédito, paso 2: monto y plazo |
+| `/solicitud` | Redirige al paso 1 del wizard |
+| `/solicitud/negocio` | Paso 1: perfil del negocio |
+| `/solicitud/monto` | Paso 2: monto y plazo |
+| `/solicitud/documentos` | Paso 3: documentación de soporte |
+| `/solicitud/firma` | Paso 4: confirmación y firma |
 | `/solicitud/estado` | Estado de la solicitud radicada |
 
 ## Build de producción
@@ -83,11 +87,16 @@ npm run preview   # sirve dist/ localmente
    resumen de cuenta (en producción ese cambio lo haría el backend).
 6. La guardia global de `src/app/router.js` exige sesión para el layout privado
    y empresa verificada para `/solicitud` y `/solicitud/estado`.
-7. `/solicitud` es el paso 2 del wizard. Cada selección de monto, plazo o destino
-   despacha una acción al store; `proyeccion` (getter) recalcula la cuota con
-   sistema francés + FODAGPY y la vista se actualiza. **Continuar a Documentos**
-   ejecuta `enviarSolicitud()` y navega a `/solicitud/estado`, donde el badge
-   pasa a `Enviada`: el mismo store alimenta ambas vistas.
+7. El wizard de `/solicitud` tiene cuatro pasos con navegación real:
+   1. **Negocio**: actividad, ciudad, indicadores y margen calculado.
+   2. **Monto y plazo**: cada selección despacha una acción; `proyeccion`
+      recalcula la cuota con sistema francés + FODAGPY.
+   3. **Documentación**: el botón de avance se habilita solo cuando están los
+      cuatro documentos obligatorios.
+   4. **Confirmación y firma**: resumen, declaración y firma con el nombre.
+   **Firmar y radicar** ejecuta `enviarSolicitud()` y navega a
+   `/solicitud/estado`, donde el badge pasa a `Enviada` y el banner del resumen
+   de cuenta se actualiza con el monto, plazo y destino elegidos.
 8. `/creditos` genera la tabla de amortización desde `useCreditoStore`
    (`cuotasPagadas` → estado de cada fila). **Pagar cuota** incrementa el
    contador y el saldo, el avance y la fila pendiente se recalculan solos.
@@ -103,6 +112,15 @@ npm run preview   # sirve dist/ localmente
 12. **Sesión persistente**: `src/app/persistencia.js` guarda `sesion` y
     `empresa` en `sessionStorage`, así una recarga no expulsa al usuario. El
     menú de usuario (avatar) permite cerrar sesión y limpiar el estado.
+13. **Pagos**: antes de cualquier operación se abre un modal de confirmación.
+    PSE debita y avanza la cuota; transferencia ACH y corresponsal generan una
+    instrucción/referencia y dejan la cuota pendiente hasta la confirmación
+    bancaria.
+14. **Descargas reales**: los certificados, comprobantes y la amortización se
+    generan en el navegador (PDF 1.4, CSV y XML) sin backend ni dependencias.
+15. **Búsqueda global** en la barra superior, **notificaciones** con contador
+    de no leídas y **expiración de sesión a los 15 minutos** de inactividad
+    (`composables/useInactividad.js`).
 
 ### Validación
 
@@ -157,15 +175,21 @@ src/
 │   ├── PanelAsesoria.vue
 │   ├── DetalleEstudio.vue
 │   ├── HistorialCreditos.vue
+│   ├── CabeceraSolicitud.vue        # encabezado + stepper del wizard
+│   ├── BarraWizard.vue              # barra de acciones compartida
+│   ├── AppBusqueda.vue
+│   ├── ModalConfirmacion.vue
 │   ├── Icono.vue / iconos.js        # SVG inline, sin dependencias
 │   ├── TarjetaBeneficios.vue
 │   ├── TarjetaTestimonio.vue
 │   └── TarjetaSeguridad.vue
 ├── composables/
 │   ├── useValidacionRegistro.js     # reglas + estado "touched"
-│   └── useValidacionLogin.js
+│   ├── useValidacionLogin.js
+│   └── useInactividad.js            # expiración de sesión
 ├── utils/
-│   └── formato.js                   # moneda COP y porcentajes
+│   ├── formato.js                   # moneda COP y porcentajes
+│   └── descargas.js                 # PDF, CSV y XML en el navegador
 └── dominios/
     ├── sesion/
     │   ├── api.js                   # mock de OTP y login
@@ -193,7 +217,10 @@ src/
     └── solicitud/
         ├── store.js                 # useSolicitudStore (wizard + simulación)
         ├── views/
-        │   └── SolicitudCreditoView.vue
+        │   ├── NegocioView.vue
+        │   ├── SolicitudCreditoView.vue
+        │   ├── DocumentosSolicitudView.vue
+        │   └── FirmaView.vue
         └── components/
             └── EstadoSolicitud.vue
 ```
@@ -234,6 +261,21 @@ Recuerda reiniciar `npm run dev` después de cambiar `.env`.
 - `docs/documentos-movil.png`
 - `docs/creditos-estudio.png`
 - `docs/menu-usuario.png`
+- `docs/wizard-paso1.png`
+- `docs/wizard-paso2.png`
+- `docs/wizard-paso3.png`
+- `docs/wizard-paso4.png`
+- `docs/wizard-movil-paso1.png`
+- `docs/wizard-movil-paso3.png`
+- `docs/wizard-movil-paso4.png`
+- `docs/pago-confirmacion.png`
+- `docs/pago-comprobante.png`
+- `docs/pago-transferencia.png`
+- `docs/notificaciones.png`
+- `docs/busqueda.png`
+- `docs/sesion-expirada.png`
+- `docs/movil-notificaciones.png`
+- `docs/movil-confirmacion.png`
 - `docs/rediseno-desktop.png`
 - `docs/rediseno-errores.png`
 - `docs/rediseno-exito.png`

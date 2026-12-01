@@ -1,6 +1,8 @@
 // dominios/cuenta/store.js
 
 import { defineStore } from 'pinia'
+import { useCreditoStore } from '@/dominios/credito/store'
+import { descargarCsv, descargarPdf, fechaArchivo } from '@/utils/descargas'
 
 export const useCuentaStore = defineStore('cuenta', {
   state: () => ({
@@ -115,10 +117,37 @@ export const useCuentaStore = defineStore('cuenta', {
 
     simulacion: null,
     mensaje: null,
-    error: null
+    error: null,
+
+    notificaciones: [
+      {
+        id: 'n1',
+        titulo: 'Pago aplicado',
+        texto: 'Cuota 4 acreditada por PSE.',
+        fecha: '28 Sep 2025',
+        leida: false
+      },
+      {
+        id: 'n2',
+        titulo: 'Solicitud en análisis',
+        texto: 'El comité revisa la documentación radicada.',
+        fecha: '23 Oct 2024',
+        leida: false
+      },
+      {
+        id: 'n3',
+        titulo: 'Certificado disponible',
+        texto: 'Tu certificado tributario anual fue generado.',
+        fecha: '15 Oct 2024',
+        leida: true
+      }
+    ]
   }),
 
   getters: {
+    noLeidas: (state) =>
+      state.notificaciones.filter((notificacion) => !notificacion.leida).length,
+
     cuotaSimulada: (state) => {
       if (!state.simulacion) return null
 
@@ -138,7 +167,44 @@ export const useCuentaStore = defineStore('cuenta', {
     },
 
     descargarCertificado(certificado) {
-      this.mensaje = `Descarga simulada · ${certificado.documento} (${certificado.formato}). En producción el archivo lo entrega el backend.`
+      if (certificado.formato === 'XLSX') {
+        const creditoStore = useCreditoStore()
+
+        descargarCsv(`plan-amortizacion-${fechaArchivo()}`, [
+          ['Cuota', 'Vencimiento', 'Capital', 'Interes', 'FODAGPY', 'Total', 'Estado'],
+          ...creditoStore.tabla.map((fila) => [
+            fila.numero,
+            fila.fecha,
+            fila.capital,
+            fila.interes,
+            fila.fodagpy,
+            fila.total,
+            fila.estado
+          ])
+        ])
+
+        this.mensaje =
+          'Plan de amortización descargado en CSV (compatible con Excel).'
+        return
+      }
+
+      descargarPdf(`certificado-${certificado.id}-${fechaArchivo()}`, certificado.documento, [
+        { texto: 'FinPyme Colombia S.A.S', negrita: true, tamano: 12 },
+        { texto: `NIT 901.428.115-3 · Vigilado Superintendencia Financiera` },
+        { texto: '' },
+        { texto: `Empresa: ${this.empresa.nombre}` },
+        { texto: `NIT: ${this.empresa.nit}` },
+        { texto: `Tipo: ${certificado.tipo}` },
+        { texto: `Fecha de corte: ${certificado.fecha}` },
+        { texto: '' },
+        { texto: 'Documento generado en la demo académica.', tamano: 9 },
+        {
+          texto: `Emitido: ${new Date().toLocaleString('es-CO')}`,
+          tamano: 9
+        }
+      ])
+
+      this.mensaje = `PDF generado: ${certificado.documento}.`
     },
 
     descargarDocumento(documento) {
@@ -147,12 +213,61 @@ export const useCuentaStore = defineStore('cuenta', {
         return
       }
 
-      this.mensaje = `Descarga simulada · ${documento.nombre}. En producción el archivo lo entrega el backend.`
+      descargarPdf(`documento-${documento.id}-${fechaArchivo()}`, documento.nombre, [
+        { texto: 'Expediente digital FinPyme', negrita: true, tamano: 12 },
+        { texto: '' },
+        { texto: `Empresa: ${this.empresa.nombre}` },
+        { texto: `NIT: ${this.empresa.nit}` },
+        { texto: `Tipo de documento: ${documento.tipo}` },
+        { texto: `Estado: ${documento.estado}` },
+        { texto: `Fecha: ${documento.fecha}` },
+        { texto: '' },
+        { texto: 'Copia de demostración sin validez legal.', tamano: 9 }
+      ])
+
+      this.mensaje = `Documento descargado: ${documento.nombre}.`
     },
 
     descargarExpediente() {
-      this.mensaje =
-        'Expediente completo generado (simulado): 3 documentos aprobados, 1 pendiente.'
+      const aprobados = this.documentos.filter(
+        (documento) => documento.estado === 'Aprobado'
+      )
+
+      descargarPdf(`expediente-${fechaArchivo()}`, 'Expediente completo', [
+        { texto: 'FinPyme Colombia S.A.S', negrita: true, tamano: 12 },
+        { texto: `Empresa: ${this.empresa.nombre}` },
+        { texto: `NIT: ${this.empresa.nit}` },
+        { texto: `Representante: ${this.usuario.nombre}` },
+        { texto: '' },
+        { texto: 'Documentos incluidos:', negrita: true },
+        ...aprobados.map((documento) => ({
+          texto: `- ${documento.nombre} (${documento.fecha})`,
+          tamano: 9
+        })),
+        { texto: '' },
+        {
+          texto: 'Los documentos se firman digitalmente al generarse.',
+          tamano: 8.5
+        }
+      ])
+
+      this.mensaje = `Expediente descargado con ${aprobados.length} documentos aprobados.`
+    },
+
+    notificar(titulo, texto) {
+      this.notificaciones.unshift({
+        id: `n-${Date.now()}`,
+        titulo,
+        texto,
+        fecha: new Date().toLocaleDateString('es-CO'),
+        leida: false
+      })
+    },
+
+    marcarNotificacionesLeidas() {
+      this.notificaciones.forEach((notificacion) => {
+        notificacion.leida = true
+      })
     },
 
     eliminarMensaje() {

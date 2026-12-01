@@ -18,6 +18,9 @@ import CreditosView from '@/dominios/credito/views/CreditosView.vue'
 import PagosPseView from '@/dominios/pagos/views/PagosPseView.vue'
 import DocumentosView from '@/dominios/cuenta/views/DocumentosView.vue'
 import SolicitudCreditoView from '@/dominios/solicitud/views/SolicitudCreditoView.vue'
+import NegocioView from '@/dominios/solicitud/views/NegocioView.vue'
+import DocumentosSolicitudView from '@/dominios/solicitud/views/DocumentosSolicitudView.vue'
+import FirmaView from '@/dominios/solicitud/views/FirmaView.vue'
 import SolicitudView from '@/dominios/solicitud/components/EstadoSolicitud.vue'
 
 const router = createRouter({
@@ -69,8 +72,30 @@ const router = createRouter({
         },
         {
           path: 'solicitud',
-          name: 'solicitud',
+          redirect: '/solicitud/negocio'
+        },
+        {
+          path: 'solicitud/negocio',
+          name: 'solicitud-negocio',
+          component: NegocioView,
+          meta: { requiereSesion: true, requiereEmpresaVerificada: true }
+        },
+        {
+          path: 'solicitud/monto',
+          name: 'solicitud-monto',
           component: SolicitudCreditoView,
+          meta: { requiereSesion: true, requiereEmpresaVerificada: true }
+        },
+        {
+          path: 'solicitud/documentos',
+          name: 'solicitud-documentos',
+          component: DocumentosSolicitudView,
+          meta: { requiereSesion: true, requiereEmpresaVerificada: true }
+        },
+        {
+          path: 'solicitud/firma',
+          name: 'solicitud-firma',
+          component: FirmaView,
           meta: { requiereSesion: true, requiereEmpresaVerificada: true }
         },
         {

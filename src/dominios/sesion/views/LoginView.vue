@@ -28,6 +28,10 @@ al store de sesión; no escribe estado global.
             negocio en tiempo real.
           </p>
 
+          <p v-if="sesionExpirada" class="aviso" role="status">
+            Tu sesión expiró por inactividad. Ingresa de nuevo para continuar.
+          </p>
+
           <form novalidate @submit.prevent="ingresar">
             <CampoFormulario
               id="email"
@@ -181,7 +185,7 @@ al store de sesión; no escribe estado global.
 
 <script setup>
 import { nextTick, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useSesionStore } from '../store'
 import { useValidacionLogin } from '@/composables/useValidacionLogin'
 import CampoFormulario from '@/components/CampoFormulario.vue'
@@ -190,7 +194,10 @@ import Icono from '@/components/Icono.vue'
 import PanelInstitucional from '@/components/PanelInstitucional.vue'
 
 const router = useRouter()
+const route = useRoute()
 const sesionStore = useSesionStore()
+
+const sesionExpirada = route.query.expirada === '1'
 
 const formulario = reactive({
   email: '',

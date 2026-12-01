@@ -73,7 +73,7 @@ const cuentaStore = useCuentaStore()
 const anioFiscal = ref('2024')
 
 const etiquetaBoton = (certificado) => {
-  if (certificado.formato === 'XLSX') return 'Excel (XLSX)'
+  if (certificado.formato === 'XLSX') return 'Excel (CSV)'
   if (certificado.formato === 'Generar') {
     return certificado.generado ? 'Generado' : 'Generar'
   }

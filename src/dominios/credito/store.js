@@ -1,6 +1,8 @@
 // dominios/credito/store.js
 
 import { defineStore } from 'pinia'
+import { descargarCsv, descargarPdf, fechaArchivo } from '@/utils/descargas'
+import { formatearPesos } from '@/utils/formato'
 
 const MESES = [
   'Ene',
@@ -204,13 +206,79 @@ export const useCreditoStore = defineStore('credito', {
     },
 
     exportar(formato) {
-      this.mensaje = `Exportación ${formato} simulada: el archivo lo genera el backend.`
+      const filas = this.tabla.map((fila) => [
+        fila.numero,
+        fila.fecha,
+        fila.capital,
+        fila.interes,
+        fila.fodagpy,
+        fila.total,
+        fila.estado
+      ])
+
+      if (formato === 'PDF') {
+        descargarPdf(`plan-oficial-${fechaArchivo()}`, 'Plan Oficial de Pagos', [
+          {
+            texto: `Crédito ${this.credito.codigo} · ${this.credito.linea}`,
+            negrita: true,
+            tamano: 11
+          },
+          { texto: `Monto original: ${formatearPesos(this.credito.montoOriginal)}` },
+          { texto: `Tasa: ${this.credito.tasaMensual}% M.V.` },
+          { texto: `Saldo capital: ${formatearPesos(this.saldoCapital)}` },
+          { texto: '' },
+          {
+            texto: 'Cuota  Vencimiento   Capital       Interés      FODAGPY     Total',
+            negrita: true,
+            tamano: 8.5
+          },
+          ...this.tabla.map((fila) => ({
+            texto: `${String(fila.numero).padStart(2, '0')}    ${fila.fecha.padEnd(
+              12
+            )} ${formatearPesos(fila.capital).padStart(11)} ${formatearPesos(
+              fila.interes
+            ).padStart(10)} ${formatearPesos(fila.fodagpy).padStart(9)} ${formatearPesos(
+              fila.total
+            ).padStart(11)}`,
+            tamano: 8
+          }))
+        ])
+
+        this.mensaje = 'Plan oficial de pagos descargado en PDF.'
+        return
+      }
+
+      descargarCsv(`amortizacion-${fechaArchivo()}`, [
+        ['Cuota', 'Vencimiento', 'Capital', 'Interes', 'FODAGPY', 'Total', 'Estado'],
+        ...filas
+      ])
+
+      this.mensaje = 'Tabla de amortización descargada en CSV (compatible con Excel).'
     },
 
     generarCertificado() {
       this.certificado.expedido = true
-      this.certificado.fecha = '30 Nov 2026'
-      this.mensaje = 'Certificado de saldo e intereses expedido con firma digital.'
+      this.certificado.fecha = new Date().toLocaleDateString('es-CO')
+
+      descargarPdf(`certificado-saldo-${fechaArchivo()}`, 'Certificado de Saldo e Intereses', [
+        { texto: 'FinPyme Colombia S.A.S', negrita: true, tamano: 11 },
+        { texto: 'NIT 901.428.115-3' },
+        { texto: '' },
+        { texto: `Crédito: ${this.credito.codigo}` },
+        { texto: `Línea: ${this.credito.linea}` },
+        { texto: `Monto original: ${formatearPesos(this.credito.montoOriginal)}` },
+        { texto: `Saldo capital: ${formatearPesos(this.saldoCapital)}` },
+        { texto: `Amortizado: ${formatearPesos(this.amortizadoTotal)}` },
+        { texto: `Cuotas pagadas: ${this.credito.cuotasPagadas} de ${this.credito.totalCuotas}` },
+        { texto: '' },
+        {
+          texto: `Emitido el ${new Date().toLocaleString('es-CO')}`,
+          tamano: 9
+        },
+        { texto: 'Documento de demostración sin validez tributaria.', tamano: 8.5 }
+      ])
+
+      this.mensaje = 'Certificado de saldo e intereses expedido y descargado.'
     },
 
     verDocumentos() {

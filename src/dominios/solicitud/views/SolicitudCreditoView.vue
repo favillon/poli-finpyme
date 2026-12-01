@@ -1,52 +1,9 @@
 <template>
   <div class="credito">
-    <header class="credito__cabecera">
-      <div class="credito__fila">
-        <span class="pill-suave">
-          <Icono nombre="credito" :size="11" :grosor="2" />
-          Financiamiento pyme estructurado
-        </span>
-
-        <span class="credito__guardado">
-          <span class="punto-verde" aria-hidden="true"></span>
-          Borrador guardado automáticamente {{ solicitudStore.guardado }}
-        </span>
-      </div>
-
-      <div class="credito__titulo-fila">
-        <h1 class="credito__titulo">
-          Paso 2: Monto y Plazo del Microcrédito
-        </h1>
-
-        <ol class="mini-stepper" aria-label="Pasos de la solicitud">
-          <li
-            v-for="(paso, i) in solicitudStore.pasos"
-            :key="paso.titulo"
-            class="mini-stepper__item"
-            :class="`mini-stepper__item--${paso.estado}`"
-            :aria-current="paso.estado === 'activo' ? 'step' : undefined"
-          >
-            <span class="mini-stepper__num">
-              <Icono
-                v-if="paso.estado === 'hecho'"
-                nombre="check"
-                :size="11"
-                :grosor="3"
-              />
-              <template v-else>{{ i + 1 }}</template>
-            </span>
-            <span class="mini-stepper__label">{{ paso.titulo }}</span>
-
-            <span
-              v-if="i < solicitudStore.pasos.length - 1"
-              class="mini-stepper__linea"
-              :class="{ 'mini-stepper__linea--hecha': paso.estado === 'hecho' }"
-              aria-hidden="true"
-            ></span>
-          </li>
-        </ol>
-      </div>
-    </header>
+    <CabeceraSolicitud
+      :paso="2"
+      titulo="Paso 2: Monto y Plazo del Microcrédito"
+    />
 
     <div class="credito__grid">
       <div class="credito__columna">
@@ -189,26 +146,14 @@
       <ProyeccionCuota />
     </div>
 
-    <footer class="barra-acciones">
-      <RouterLink to="/inicio" class="btn btn--fantasma">
-        <Icono nombre="flecha-izq" :size="13" />
-        Volver a Negocio
-      </RouterLink>
-
-      <span class="barra-acciones__siguiente">
-        Próximo: Carga de estados de cuenta y RUT
-      </span>
-
-      <button
-        class="btn btn--primario"
-        type="button"
-        :disabled="!solicitudStore.montoValido || solicitudStore.cargando"
-        @click="continuar"
-      >
-        Continuar a Documentos
-        <Icono nombre="flecha" :size="14" />
-      </button>
-    </footer>
+    <BarraWizard
+      anterior="/solicitud/negocio"
+      texto-anterior="Volver a Negocio"
+      ayuda="Paso 2 de 4 · Monto y Plazo"
+      texto-siguiente="Continuar a Documentación"
+      :deshabilitado="!solicitudStore.montoValido"
+      @avanzar="continuar"
+    />
   </div>
 </template>
 
@@ -216,20 +161,25 @@
 import { useRouter } from 'vue-router'
 import { useSolicitudStore } from '../store'
 import Icono from '@/components/Icono.vue'
+import CabeceraSolicitud from '@/components/CabeceraSolicitud.vue'
+import BarraWizard from '@/components/BarraWizard.vue'
 import ProyeccionCuota from '@/components/ProyeccionCuota.vue'
 import { formatearMiles, parsearMiles } from '@/utils/formato'
 
 const router = useRouter()
 const solicitudStore = useSolicitudStore()
 
+solicitudStore.pasoActual = 2
+
 const alEscribirMonto = (evento) => {
   solicitudStore.setMonto(parsearMiles(evento.target.value))
   evento.target.value = formatearMiles(solicitudStore.borrador.monto)
 }
 
-// La acción muta el store y la vista de estado refleja el cambio.
-const continuar = async () => {
-  solicitudStore.enviarSolicitud()
-  await router.push('/solicitud/estado')
+const continuar = () => {
+  if (!solicitudStore.montoValido) return
+
+  solicitudStore.pasoActual = 3
+  router.push('/solicitud/documentos')
 }
 </script>

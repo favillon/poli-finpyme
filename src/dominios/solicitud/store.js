@@ -31,14 +31,71 @@ const DESTINOS = [
   }
 ]
 
+const DOCUMENTOS = [
+  {
+    id: 'rut',
+    nombre: 'RUT DIAN actualizado',
+    requerido: true,
+    archivo: null,
+    tamano: null
+  },
+  {
+    id: 'camara',
+    nombre: 'Certificado de Cámara de Comercio',
+    detalle: 'Expedido hace menos de 30 días',
+    requerido: true,
+    archivo: null,
+    tamano: null
+  },
+  {
+    id: 'extractos',
+    nombre: 'Extractos bancarios de los últimos 3 meses',
+    requerido: true,
+    archivo: null,
+    tamano: null
+  },
+  {
+    id: 'cedula',
+    nombre: 'Cédula del representante legal',
+    requerido: true,
+    archivo: null,
+    tamano: null
+  },
+  {
+    id: 'eeff',
+    nombre: 'Estados financieros firmados',
+    detalle: 'Solo si tu empresa lleva contabilidad formal',
+    requerido: false,
+    archivo: null,
+    tamano: null
+  }
+]
+
 export const useSolicitudStore = defineStore('solicitud', {
   state: () => ({
-    pasoActual: 2,
+    pasoActual: 1,
+
+    negocio: {
+      actividad: 'Comercio al por menor',
+      ciudad: 'Bogotá D.C.',
+      direccion: 'Calle 45 # 12-08',
+      ventasMensuales: 48000000,
+      costosMensuales: 31500000,
+      empleados: 8,
+      anioInicio: 2019
+    },
 
     borrador: {
       monto: 15000000,
       plazo: 12,
       destino: 'inventario'
+    },
+
+    documentos: DOCUMENTOS,
+
+    firma: {
+      acepta: false,
+      nombre: ''
     },
 
     estado: 'Borrador',
@@ -52,13 +109,6 @@ export const useSolicitudStore = defineStore('solicitud', {
     montosSugeridos: [5000000, 8000000, 12000000, 15000000],
     plazos: [6, 12, 18, 24],
     destinos: DESTINOS,
-
-    pasos: [
-      { titulo: 'Negocio', estado: 'hecho' },
-      { titulo: 'Monto y Plazo', estado: 'activo' },
-      { titulo: 'Documentación', estado: 'pendiente' },
-      { titulo: 'Confirmación y Firma', estado: 'pendiente' }
-    ],
 
     // Solicitud visible en el resumen de la cuenta y en el portafolio.
     tramite: {
@@ -104,6 +154,44 @@ export const useSolicitudStore = defineStore('solicitud', {
       state.destinos.find((destino) => destino.id === state.borrador.destino) ??
       state.destinos[0],
 
+    margenMensual: (state) =>
+      state.negocio.ventasMensuales - state.negocio.costosMensuales,
+
+    margenPorcentaje: (state) =>
+      state.negocio.ventasMensuales > 0
+        ? Math.round(
+            ((state.negocio.ventasMensuales - state.negocio.costosMensuales) /
+              state.negocio.ventasMensuales) *
+              1000
+          ) / 10
+        : 0,
+
+    negocioValido: (state) =>
+      state.negocio.actividad.trim().length > 0 &&
+      state.negocio.ciudad.trim().length > 0 &&
+      state.negocio.direccion.trim().length > 4 &&
+      state.negocio.ventasMensuales > 0 &&
+      state.negocio.costosMensuales > 0 &&
+      state.negocio.ventasMensuales > state.negocio.costosMensuales &&
+      state.negocio.empleados >= 1 &&
+      state.negocio.anioInicio >= 1990 &&
+      state.negocio.anioInicio <= new Date().getFullYear(),
+
+    documentosRequeridos: (state) =>
+      state.documentos.filter((documento) => documento.requerido).length,
+
+    documentosCargados: (state) =>
+      state.documentos.filter(
+        (documento) => documento.requerido && documento.archivo
+      ).length,
+
+    documentosCompletos() {
+      return this.documentosCargados === this.documentosRequeridos
+    },
+
+    firmaValida: (state) =>
+      state.firma.acepta && state.firma.nombre.trim().length >= 5,
+
     // Proyección de la cuota con sistema francés + FODAGPY.
     proyeccion: (state) => {
       const monto = Number(state.borrador.monto) || 0
@@ -147,6 +235,16 @@ export const useSolicitudStore = defineStore('solicitud', {
       this.guardado = 'hace unos segundos'
     },
 
+    guardarNegocio(datos) {
+      this.negocio = { ...this.negocio, ...datos }
+      this.guardado = 'hace unos segundos'
+    },
+
+    guardarFirma(datos) {
+      this.firma = { ...this.firma, ...datos }
+      this.guardado = 'hace unos segundos'
+    },
+
     setMonto(monto) {
       this.borrador.monto = Math.round(Number(monto) || 0)
       this.guardado = 'hace unos segundos'
@@ -162,9 +260,26 @@ export const useSolicitudStore = defineStore('solicitud', {
       this.guardado = 'hace unos segundos'
     },
 
+    adjuntarDocumento(id) {
+      const documento = this.documentos.find((item) => item.id === id)
+      if (!documento) return
+
+      documento.archivo = `${id}.pdf`
+      documento.tamano = `${(0.8 + Math.random() * 2.4).toFixed(1)} MB`
+      this.guardado = 'hace unos segundos'
+    },
+
+    quitarDocumento(id) {
+      const documento = this.documentos.find((item) => item.id === id)
+      if (!documento) return
+
+      documento.archivo = null
+      documento.tamano = null
+    },
+
     enviarSolicitud() {
       this.estado = 'Enviada'
-      this.pasoActual = 3
+      this.pasoActual = 4
 
       // La misma solicitud alimenta el resumen de la cuenta.
       this.tramite.estado = 'En radicación'

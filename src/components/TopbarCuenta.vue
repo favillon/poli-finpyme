@@ -12,14 +12,45 @@
         Vigilado Superintendencia Financiera de Colombia
       </span>
 
-      <span class="topbar-cuenta__icono" aria-hidden="true" title="Búsqueda global (no incluida en la demo)">
-        <Icono nombre="buscar" :size="16" />
-      </span>
+      <AppBusqueda />
 
-      <span class="topbar-cuenta__icono" aria-hidden="true" title="Notificaciones (no incluidas en la demo)">
-        <Icono nombre="campana" :size="16" />
-        <span class="topbar-cuenta__punto"></span>
-      </span>
+      <details class="menu-notif">
+        <summary class="topbar-cuenta__icono" aria-label="Notificaciones">
+          <Icono nombre="campana" :size="16" />
+          <span v-if="cuentaStore.noLeidas" class="topbar-cuenta__badge">
+            {{ cuentaStore.noLeidas }}
+          </span>
+        </summary>
+
+        <div class="menu-notif__panel">
+          <header class="menu-notif__cabecera">
+            <strong>Notificaciones</strong>
+            <button
+              v-if="cuentaStore.noLeidas"
+              class="menu-notif__accion"
+              type="button"
+              @click="cuentaStore.marcarNotificacionesLeidas()"
+            >
+              Marcar leídas
+            </button>
+          </header>
+
+          <ul class="menu-notif__lista">
+            <li
+              v-for="notificacion in cuentaStore.notificaciones"
+              :key="notificacion.id"
+              :class="{ 'menu-notif__item--nueva': !notificacion.leida }"
+            >
+              <span class="menu-notif__punto" aria-hidden="true"></span>
+              <div>
+                <strong>{{ notificacion.titulo }}</strong>
+                <p>{{ notificacion.texto }}</p>
+                <span class="menu-notif__fecha">{{ notificacion.fecha }}</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </details>
 
       <details class="menu-usuario">
         <summary
@@ -67,6 +98,7 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import Icono from './Icono.vue'
+import AppBusqueda from './AppBusqueda.vue'
 import { useCuentaStore } from '@/dominios/cuenta/store'
 import { useSesionStore } from '@/dominios/sesion/store'
 

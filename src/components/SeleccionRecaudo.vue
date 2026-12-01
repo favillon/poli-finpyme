@@ -32,8 +32,12 @@
 
     <p class="recaudo__nota">
       <Icono nombre="candado" :size="12" />
-      Conexión directa y encriptada con ACH Colombia (Red PSE). Se debitará
-      <strong>{{ formatearPesos(total) }} COP</strong> en tiempo real.
+      <span>
+        {{ notaCanal }}
+        <template v-if="total > 0">
+          Monto: <strong>{{ formatearPesos(total) }} COP</strong>.
+        </template>
+      </span>
     </p>
 
     <!-- Comprobante -->
@@ -42,7 +46,14 @@
         <Icono nombre="check-circulo" :size="22" />
       </span>
 
-      <h3 class="comprobante__titulo">Débito aplicado correctamente</h3>
+      <h3 class="comprobante__titulo">{{ pagoStore.comprobante.titulo }}</h3>
+
+      <p class="comprobante__estado">
+        Estado: <strong>{{ pagoStore.comprobante.estado }}</strong>
+        <template v-if="pagoStore.comprobante.metodo !== 'pse'">
+          · la cuota se marcará como pagada cuando el banco confirme
+        </template>
+      </p>
 
       <dl class="comprobante__datos">
         <div>
@@ -54,12 +65,12 @@
           <dd>{{ pagoStore.comprobante.cuota }}</dd>
         </div>
         <div>
-          <dt>Valor debitado</dt>
+          <dt>Valor</dt>
           <dd>{{ formatearPesos(pagoStore.comprobante.monto) }} COP</dd>
         </div>
         <div>
           <dt>Entidad</dt>
-          <dd>{{ pagoStore.comprobante.banco }}</dd>
+          <dd>{{ pagoStore.comprobante.entidad }}</dd>
         </div>
         <div>
           <dt>Fecha</dt>
@@ -68,23 +79,36 @@
       </dl>
 
       <div class="comprobante__acciones">
-        <button class="btn btn--contorno btn--compacto" type="button" @click="pagoStore.descargarComprobante('PDF')">
+        <button
+          class="btn btn--contorno btn--compacto"
+          type="button"
+          @click="pagoStore.descargarComprobante('PDF')"
+        >
           <Icono nombre="descarga" :size="12" />
           Comprobante PDF
         </button>
-        <button class="btn btn--contorno btn--compacto" type="button" @click="pagoStore.descargarComprobante('XML')">
+        <button
+          class="btn btn--contorno btn--compacto"
+          type="button"
+          @click="pagoStore.descargarComprobante('XML')"
+        >
           <Icono nombre="archivo" :size="12" />
-          XML DIAN
+          XML
         </button>
-        <button class="btn btn--fantasma btn--compacto" type="button" @click="pagoStore.nuevoPago()">
+        <button
+          class="btn btn--fantasma btn--compacto"
+          type="button"
+          @click="pagoStore.nuevoPago()"
+        >
           Realizar otro pago
         </button>
       </div>
     </div>
 
     <!-- Formulario -->
-    <form v-else class="recaudo__form" @submit.prevent="pagar">
-      <div class="campo">
+    <form v-else class="recaudo__form" novalidate @submit.prevent="solicitar">
+      <!-- Banco (PSE y transferencia) -->
+      <div v-if="pagoStore.canal !== 'corresponsal'" class="campo">
         <div class="campo__cabecera">
           <label class="campo__label" for="banco">
             Seleccione su Entidad Bancaria *
@@ -106,7 +130,86 @@
         </div>
       </div>
 
-      <fieldset class="recaudo__titular">
+      <!-- Cuenta origen (transferencia) -->
+      <div v-if="pagoStore.canal === 'transferencia'" class="negocio__par">
+        <div class="campo">
+          <div class="campo__cabecera">
+            <label class="campo__label" for="cuentaOrigen">
+              Número de cuenta origen *
+            </label>
+            <span class="recaudo__habilitadas">Solo dígitos</span>
+          </div>
+
+          <div class="campo__control">
+            <Icono class="campo__icono" nombre="credito" :size="15" />
+            <input
+              id="cuentaOrigen"
+              v-model.trim="pagoStore.cuentaOrigen"
+              class="campo__input"
+              type="text"
+              inputmode="numeric"
+              placeholder="Ej. 045789123456"
+              :aria-invalid="pagoStore.cuentaOrigen.length > 0 && pagoStore.cuentaOrigen.replace(/\\D/g, '').length < 8"
+            />
+          </div>
+        </div>
+
+        <div class="campo">
+          <div class="campo__cabecera">
+            <span class="campo__label">Tipo de cuenta</span>
+          </div>
+
+          <div class="campo__control">
+            <select id="tipoCuenta" v-model="pagoStore.tipoCuenta" aria-label="Tipo de cuenta">
+              <option value="ahorros">Ahorros</option>
+              <option value="corriente">Corriente</option>
+            </select>
+            <Icono class="campo__icono" nombre="chevron" :size="14" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Corresponsal -->
+      <div v-if="pagoStore.canal === 'corresponsal'" class="negocio__par">
+        <div class="campo">
+          <div class="campo__cabecera">
+            <label class="campo__label" for="cedula">Cédula del titular *</label>
+            <span class="recaudo__habilitadas">Quien paga en efectivo</span>
+          </div>
+
+          <div class="campo__control">
+            <Icono class="campo__icono" nombre="usuario" :size="15" />
+            <input
+              id="cedula"
+              v-model.trim="pagoStore.cedula"
+              class="campo__input"
+              type="text"
+              inputmode="numeric"
+              placeholder="Ej. 1020304050"
+            />
+          </div>
+        </div>
+
+        <div class="campo">
+          <div class="campo__cabecera">
+            <span class="campo__label">Convenio</span>
+          </div>
+
+          <div class="campo__control">
+            <Icono class="campo__icono" nombre="tienda" :size="15" />
+            <input
+              id="convenio"
+              v-model="pagoStore.convenio"
+              class="campo__input"
+              type="text"
+              readonly
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Titular (PSE y transferencia) -->
+      <fieldset v-if="pagoStore.canal !== 'corresponsal'" class="recaudo__titular">
         <legend class="campo__label">
           Tipo de Titular registrado en el Banco
         </legend>
@@ -136,6 +239,7 @@
         </label>
       </fieldset>
 
+      <!-- Correo -->
       <div class="campo">
         <div class="campo__cabecera">
           <label class="campo__label" for="correo-pago">
@@ -158,8 +262,7 @@
       </div>
 
       <p class="recaudo__nota recaudo__nota--suave">
-        El archivo XML con validación previa DIAN y PDF firmado se emitirá
-        inmediatamente después del débito.
+        {{ pieFormulario }}
       </p>
 
       <p v-if="pagoStore.error" class="campo__error" role="alert">
@@ -173,11 +276,11 @@
         :disabled="pagoStore.procesando"
       >
         <template v-if="pagoStore.procesando">
-          Procesando débito con PSE...
+          Procesando operación...
         </template>
         <template v-else>
           <Icono nombre="candado" :size="14" />
-          Pagar {{ formatearPesos(total) }} COP con PSE
+          {{ pagoStore.textoBoton }}
         </template>
       </button>
 
@@ -196,12 +299,40 @@
         </span>
       </div>
     </form>
+
+    <ModalConfirmacion
+      :abierto="pagoStore.confirmacion"
+      :titulo="tituloConfirmacion"
+      texto="Verifica los datos antes de continuar con el pago."
+      :texto-confirmar="textoConfirmar"
+      :cargando="pagoStore.procesando"
+      @confirmar="confirmar"
+      @cancelar="pagoStore.cancelarConfirmacion()"
+    >
+      <div>
+        <dt>Cuota</dt>
+        <dd>{{ pagoStore.cuota ? pagoStore.cuota.numero : '—' }}</dd>
+      </div>
+      <div>
+        <dt>Valor</dt>
+        <dd>{{ formatearPesos(total) }} COP</dd>
+      </div>
+      <div>
+        <dt>Método</dt>
+        <dd>{{ metodoConfirmacion }}</dd>
+      </div>
+      <div>
+        <dt>Entidad</dt>
+        <dd>{{ entidadConfirmacion }}</dd>
+      </div>
+    </ModalConfirmacion>
   </section>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import Icono from './Icono.vue'
+import ModalConfirmacion from './ModalConfirmacion.vue'
 import { CANALES, usePagoStore } from '@/dominios/pagos/store'
 import { formatearPesos } from '@/utils/formato'
 
@@ -209,7 +340,53 @@ const pagoStore = usePagoStore()
 
 const total = computed(() => (pagoStore.cuota ? pagoStore.cuota.total : 0))
 
-const pagar = async () => {
+const notaCanal = computed(() => {
+  if (pagoStore.canal === 'transferencia') {
+    return 'Instrucción ACH: el dinero se debita de tu cuenta y llega a FinPyme en máximo 2 horas hábiles.'
+  }
+
+  if (pagoStore.canal === 'corresponsal') {
+    return 'Paga en efectivo en cualquier corresponsal Bancolombia con la referencia que generes.'
+  }
+
+  return 'Conexión directa y encriptada con ACH Colombia (Red PSE). Se debitará en tiempo real.'
+})
+
+const pieFormulario = computed(() =>
+  pagoStore.canal === 'corresponsal'
+    ? 'La referencia vence en 24 horas. Conserva el comprobante para cualquier reclamo.'
+    : 'El archivo XML con validación previa DIAN y PDF firmado se emitirá inmediatamente después de la operación.'
+)
+
+const tituloConfirmacion = computed(() => {
+  if (pagoStore.canal === 'transferencia') return 'Confirmar instrucción de transferencia'
+  if (pagoStore.canal === 'corresponsal') return 'Confirmar referencia de pago'
+  return 'Confirmar débito PSE'
+})
+
+const textoConfirmar = computed(() => {
+  if (pagoStore.canal === 'transferencia') return 'Generar instrucción'
+  if (pagoStore.canal === 'corresponsal') return 'Generar referencia'
+  return 'Confirmar débito'
+})
+
+const metodoConfirmacion = computed(() => {
+  if (pagoStore.canal === 'transferencia') return 'Transferencia ACH'
+  if (pagoStore.canal === 'corresponsal') return 'Corresponsal Bancolombia'
+  return 'PSE Débito'
+})
+
+const entidadConfirmacion = computed(() => {
+  if (pagoStore.canal === 'corresponsal') return 'Convenio 89201'
+  return pagoStore.banco || 'Sin seleccionar'
+})
+
+const solicitar = () => {
+  if (pagoStore.procesando) return
+  pagoStore.solicitarConfirmacion()
+}
+
+const confirmar = async () => {
   await pagoStore.pagar()
 }
 </script>
