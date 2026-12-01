@@ -50,7 +50,7 @@
             </div>
             <div>
               <dt>Dirección</dt>
-              <dd>{{ empresa.direccion }}</dd>
+              <dd>{{ empresa.direccion }}, {{ empresa.ciudad }}</dd>
             </div>
             <div>
               <dt>Actividad económica</dt>
@@ -160,14 +160,10 @@
             </li>
           </ul>
 
-          <button
-            class="btn btn--contorno btn--compacto"
-            type="button"
-            @click="solicitarActualizacion"
-          >
+          <RouterLink to="/perfil" class="btn btn--contorno btn--compacto">
             <Icono nombre="documento" :size="12" />
-            Solicitar actualización
-          </button>
+            Editar información
+          </RouterLink>
         </section>
 
         <section class="card panel-expediente" aria-labelledby="titulo-expediente">
@@ -201,12 +197,8 @@ import { computed } from 'vue'
 import EncabezadoEmpresa from '@/components/EncabezadoEmpresa.vue'
 import Icono from '@/components/Icono.vue'
 import { useCuentaStore } from '@/dominios/cuenta/store'
-import { useEmpresaStore } from '@/dominios/empresa/store'
-import { useSesionStore } from '@/dominios/sesion/store'
 
 const cuentaStore = useCuentaStore()
-const empresaStore = useEmpresaStore()
-const sesionStore = useSesionStore()
 
 const empresa = computed(() => cuentaStore.empresa)
 const usuario = computed(() => cuentaStore.usuario)
@@ -216,17 +208,12 @@ const aprobados = computed(
   () => documentos.value.filter((documento) => documento.estado === 'Aprobado').length
 )
 
-const correo = computed(
-  () => sesionStore.email || empresaStore.empresa?.email || 'gerencia@empresa.co'
-)
+const correo = computed(() => cuentaStore.usuario.correo)
 
 const celular = computed(() => {
-  const numero = empresaStore.empresa?.celular ?? '3001234567'
-  return `${numero.slice(0, 3)} ${numero.slice(3, 6)} ${numero.slice(6)}`
+  const numero = cuentaStore.usuario.celular ?? ''
+  return numero
+    ? `${numero.slice(0, 3)} ${numero.slice(3, 6)} ${numero.slice(6)}`
+    : '—'
 })
-
-const solicitarActualizacion = () => {
-  cuentaStore.mensaje =
-    'Solicitud de actualización enviada al área de KYC. Un analista contactará a la empresa.'
-}
 </script>

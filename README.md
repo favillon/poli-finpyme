@@ -47,6 +47,7 @@ en pantalla al solicitarse.
 | `/creditos` | Portafolio de obligaciones, amortización y certificados |
 | `/pagos` | Gestión de pagos PSE y conciliación fiscal |
 | `/documentos` | Documentos y datos de la empresa |
+| `/perfil` | Edición del perfil y preferencias |
 | `/solicitud` | Redirige al paso 1 del wizard |
 | `/solicitud/negocio` | Paso 1: perfil del negocio |
 | `/solicitud/monto` | Paso 2: monto y plazo |
@@ -121,6 +122,10 @@ npm run preview   # sirve dist/ localmente
 15. **Búsqueda global** en la barra superior, **notificaciones** con contador
     de no leídas y **expiración de sesión a los 15 minutos** de inactividad
     (`composables/useInactividad.js`).
+16. `/perfil` permite editar los datos del representante, de la empresa y las
+    preferencias de notificación. `useCuentaStore.actualizarPerfil()` valida,
+    recalcula las iniciales del avatar y se propaga al sidebar, al topbar y a
+    `/documentos`. El NIT queda en solo lectura para no romper la verificación.
 
 ### Validación
 
@@ -200,7 +205,8 @@ src/
     │   ├── store.js                 # useCuentaStore (resumen de cuenta)
     │   └── views/
     │       ├── InicioView.vue
-    │       └── DocumentosView.vue
+    │       ├── DocumentosView.vue
+    │       └── PerfilView.vue
     ├── credito/
     │   ├── store.js                 # useCreditoStore (amortización)
     │   └── views/
@@ -276,6 +282,12 @@ Recuerda reiniciar `npm run dev` después de cambiar `.env`.
 - `docs/sesion-expirada.png`
 - `docs/movil-notificaciones.png`
 - `docs/movil-confirmacion.png`
+- `docs/perfil-lectura.png`
+- `docs/perfil-edicion.png`
+- `docs/perfil-guardado.png`
+- `docs/perfil-errores.png`
+- `docs/perfil-movil.png`
+- `docs/perfil-movil-edicion.png`
 - `docs/rediseno-desktop.png`
 - `docs/rediseno-errores.png`
 - `docs/rediseno-exito.png`

@@ -9,6 +9,8 @@ export const useCuentaStore = defineStore('cuenta', {
     usuario: {
       nombre: 'Carlos Mendoza',
       cargo: 'Representante Legal',
+      correo: 'gerencia@ferreteriaelprogreso.co',
+      celular: '3001234567',
       iniciales: 'CM'
     },
 
@@ -18,10 +20,19 @@ export const useCuentaStore = defineStore('cuenta', {
       verificada: true,
       decreto: 'Decreto 957 de 2019',
       lineaAtencion: '01 8000 942 300',
-      direccion: 'Calle 45 # 12-08, Bogotá D.C.',
+      direccion: 'Calle 45 # 12-08',
+      ciudad: 'Bogotá D.C.',
       actividad: 'Comercio al por menor de ferretería',
       constitucion: '12 Mar 2019'
     },
+
+    preferencias: {
+      email: true,
+      sms: true,
+      whatsapp: false
+    },
+
+    perfilActualizado: null,
 
     cupo: {
       monto: 15000000,
@@ -262,6 +273,32 @@ export const useCuentaStore = defineStore('cuenta', {
         fecha: new Date().toLocaleDateString('es-CO'),
         leida: false
       })
+    },
+
+    actualizarPerfil(datos) {
+      const iniciales = (nombre) =>
+        nombre
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((parte) => parte[0] ?? '')
+          .join('')
+          .toUpperCase()
+
+      this.usuario = {
+        ...this.usuario,
+        ...datos.usuario,
+        iniciales: iniciales(datos.usuario.nombre ?? this.usuario.nombre)
+      }
+
+      this.empresa = { ...this.empresa, ...datos.empresa }
+
+      if (datos.preferencias) {
+        this.preferencias = { ...this.preferencias, ...datos.preferencias }
+      }
+
+      this.perfilActualizado = new Date().toLocaleString('es-CO')
+      this.mensaje = 'Perfil actualizado correctamente.'
     },
 
     marcarNotificacionesLeidas() {

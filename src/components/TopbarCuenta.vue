@@ -70,10 +70,15 @@
         <div class="menu-usuario__panel">
           <p class="menu-usuario__nombre">{{ cuentaStore.usuario.nombre }}</p>
           <p class="menu-usuario__correo">
-            {{ sesionStore.email || 'sesion@finpyme.com' }}
+            {{ cuentaStore.usuario.correo }}
           </p>
 
           <hr class="menu-usuario__separador" />
+
+          <RouterLink to="/perfil" class="menu-usuario__item">
+            <Icono nombre="usuario" :size="14" />
+            Mi perfil
+          </RouterLink>
 
           <RouterLink to="/documentos" class="menu-usuario__item">
             <Icono nombre="carpeta" :size="14" />

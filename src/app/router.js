@@ -17,6 +17,7 @@ import InicioView from '@/dominios/cuenta/views/InicioView.vue'
 import CreditosView from '@/dominios/credito/views/CreditosView.vue'
 import PagosPseView from '@/dominios/pagos/views/PagosPseView.vue'
 import DocumentosView from '@/dominios/cuenta/views/DocumentosView.vue'
+import PerfilView from '@/dominios/cuenta/views/PerfilView.vue'
 import SolicitudCreditoView from '@/dominios/solicitud/views/SolicitudCreditoView.vue'
 import NegocioView from '@/dominios/solicitud/views/NegocioView.vue'
 import DocumentosSolicitudView from '@/dominios/solicitud/views/DocumentosSolicitudView.vue'
@@ -69,6 +70,11 @@ const router = createRouter({
           path: 'documentos',
           name: 'documentos',
           component: DocumentosView
+        },
+        {
+          path: 'perfil',
+          name: 'perfil',
+          component: PerfilView
         },
         {
           path: 'solicitud',
